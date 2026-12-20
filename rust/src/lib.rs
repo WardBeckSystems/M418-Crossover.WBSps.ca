@@ -1,11 +1,11 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The M418 Crossover: one input (1 … 64 channels) split into 2 … 6 ways for the loudspeakers of a PA zone, each way
-//! its own flow `wbs-xov-<n>-<way>` (the Tap's racks write them; DSP audit 2026-12-13, issue #127).
+//! The M418 Crossover: one input (1 … 64 channels) split into 2 … 6 ways for the loudspeakers of a PA (Public Address) zone, each way
+//! its own flow `wbs-xov-<n>-<way>` (the Tap's racks write them; DSP (Digital Signal Processing) audit 2026-12-13, issue #127).
 //!
-//!   WAYS     2 … 6, the crossover points F1 … F5 rising (20 Hz … 20 kHz)
-//!   ALIGN    LR (Linkwitz-Riley: the ways sum flat) or BW (Butterworth: −3 dB at the point)
-//!   SLOPE    12 … 96 dB/oct (an LR's in steps of 12)
-//!   per way  GAIN (−40 … +12 dB), polarity (INV), DELAY (0 … 1000 ms to the sample, the M423K's line)
+//!   WAYS     2 … 6, the crossover points F1 … F5 rising (20 hertz … 20 kilohertz)
+//!   ALIGN    LR (Linkwitz-Riley: the ways sum flat) or `BW` (Butterworth: −3 decibels at the point)
+//!   SLOPE    12 … 96 decibels an octave (an LR's in steps of 12)
+//!   per way  GAIN (−40 … +12 decibels), polarity (`INV`), DELAY (0 … 1000 milliseconds to the sample, the M423K's line)
 //!
 //! The ways are a tree that sums to an all-pass: way k is the high passes of the points below it, the low pass of
 //! its own point, and the all-passes of the points above it (what that point's low and high pass sum to), so that
@@ -33,60 +33,60 @@ use wbs_filter_design::biquad::{self, Cascade, Coef};
 use wbs_filter_design::proto::{self, Family, Kind};
 
 /// The most ways.
-pub const WAYS_MAX: usize = 6;
-/// The longest delay of a way, ms (the M423K's).
-pub const MAX_MS: f64 = 1000.0;
+pub const MAXIMUM_WAYS: usize = 6;
+/// The longest delay of a way, milliseconds (the M423K's).
+pub const MAXIMUM_DELAY_MILLISECONDS: f64 = 1000.0;
 /// The most sections of one way: five high passes of order 16 (8 sections each) and nothing else, or four, a low
 /// pass and room. Why: each way's cascade is taken once.
 const SECTIONS: usize = 48;
 
-/// The settings of one way: gain dB, polarity inverted, delay ms.
+/// The settings of one way: gain decibels, polarity inverted, delay milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Way {
-    /// GAIN, dB (−40 … +12)
-    pub gain_db: f64,
-    /// INV: the polarity turned
+    /// GAIN, decibels (−40 … +12)
+    pub gain_decibels: f64,
+    /// `INV`: the polarity turned
     pub invert: bool,
-    /// DELAY, ms (0 … MAX_MS)
-    pub ms: f64,
+    /// DELAY, milliseconds (0 … MAXIMUM_DELAY_MILLISECONDS)
+    pub delay_milliseconds: f64,
 }
 
 /// The delay line of one way: a ring per channel, as long as its delay needs.
-struct Line {
-    bufs: Vec<Vec<f32>>,
-    w: usize,
-    d: usize,
+struct DelayLine {
+    buffers: Vec<Vec<f32>>,
+    write_position: usize,
+    delay_samples: usize,
 }
 
-impl Line {
+impl DelayLine {
     /// Makes the line ready for `ch` channels and a delay of `d` samples (it grows, never on a block that keeps both).
-    fn fit(&mut self, ch: usize, d: usize) {
-        let len = d + 1;
-        if self.bufs.len() != ch || self.bufs.first().is_some_and(|b| b.len() < len) {
-            self.bufs = vec![vec![0.0; len.next_power_of_two()]; ch];
-            self.w = 0;
+    fn fit(&mut self, channel_count: usize, delay_samples: usize) {
+        let length = delay_samples + 1;
+        if self.buffers.len() != channel_count || self.buffers.first().is_some_and(|buffer| buffer.len() < length) {
+            self.buffers = vec![vec![0.0; length.next_power_of_two()]; channel_count];
+            self.write_position = 0;
         }
-        self.d = d;
+        self.delay_samples = delay_samples;
     }
 
     /// Delays `chans` in place by its delay. Why: each way lines up with the others to the sample.
-    fn run(&mut self, chans: &mut [Vec<f32>]) {
-        if self.d == 0 {
+    fn run(&mut self, channels: &mut [Vec<f32>]) {
+        if self.delay_samples == 0 {
             return;
         }
-        let frames = chans.first().map_or(0, |c| c.len());
-        let w0 = self.w;
-        for (ch, buf) in chans.iter_mut().zip(self.bufs.iter_mut()) {
-            let len = buf.len();
-            let mut w = w0;
-            for s in ch.iter_mut() {
-                buf[w] = *s;
-                *s = buf[(w + len - self.d) % len];
-                w = (w + 1) % len;
+        let frames = channels.first().map_or(0, |channel| channel.len());
+        let first_write = self.write_position;
+        for (channel, buffer) in channels.iter_mut().zip(self.buffers.iter_mut()) {
+            let length = buffer.len();
+            let mut write_position = first_write;
+            for sample in channel.iter_mut() {
+                buffer[write_position] = *sample;
+                *sample = buffer[(write_position + length - self.delay_samples) % length];
+                write_position = (write_position + 1) % length;
             }
         }
-        if let Some(len) = self.bufs.first().map(|b| b.len()) {
-            self.w = (w0 + frames) % len;
+        if let Some(length) = self.buffers.first().map(|buffer| buffer.len()) {
+            self.write_position = (first_write + frames) % length;
         }
     }
 }
@@ -95,19 +95,19 @@ impl Line {
 pub struct M418 {
     /// IN: false makes every way silent
     pub on: bool,
-    /// WAYS: how many ways (2 … WAYS_MAX)
+    /// WAYS: how many ways (2 … MAXIMUM_WAYS)
     pub ways: usize,
     /// ALIGN: Linkwitz-Riley or Butterworth
     pub family: Family,
-    /// SLOPE, dB/oct (12 … 96)
-    pub slope_db: u32,
-    /// the crossover points F1 … F5, Hz (the first ways − 1 are used)
-    pub hz: [f64; WAYS_MAX - 1],
+    /// SLOPE, decibels an octave (12 … 96)
+    pub slope_decibels: u32,
+    /// the crossover points F1 … F5, hertz (the first ways − 1 are used)
+    pub crossover_hertz: [f64; MAXIMUM_WAYS - 1],
     /// the settings of each way
-    pub way: [Way; WAYS_MAX],
+    pub way: [Way; MAXIMUM_WAYS],
     rate: u32,
     chains: Vec<Cascade>,
-    lines: Vec<Line>,
+    lines: Vec<DelayLine>,
 }
 
 impl Default for M418 {
@@ -116,82 +116,82 @@ impl Default for M418 {
     }
 }
 
-/// Gives the number in `v` if it is in lo … hi. Why: every control is checked.
-fn num(k: &str, v: &Value, lo: f64, hi: f64) -> Result<f64, String> {
-    let x = v.as_f64().ok_or_else(|| format!("{k} must be a number"))?;
-    if (lo..=hi).contains(&x) {
-        Ok(x)
+/// Gives the number in `value` if it is in `lowest` … `highest`. Why: every control is checked.
+fn number(key: &str, value: &Value, lowest: f64, highest: f64) -> Result<f64, String> {
+    let number = value.as_f64().ok_or_else(|| format!("{key} must be a number"))?;
+    if (lowest..=highest).contains(&number) {
+        Ok(number)
     } else {
-        Err(format!("{k} must be {lo} … {hi}"))
+        Err(format!("{key} must be {lowest} … {highest}"))
     }
 }
 
 impl M418 {
-    /// Makes a 2-way LR 24 dB/oct crossover at 1.2 kHz (the points above it ready for more ways), IN, every way at
-    /// 0 dB, no delay. Why: the commonest split, a two-way box.
+    /// Makes a 2-way LR 24 decibels an octave crossover at 1.2 kilohertz (the points above it ready for more ways), IN, every way at
+    /// 0 decibels, no delay. Why: the commonest split, a two-way box.
     pub fn new() -> M418 {
-        let way = Way { gain_db: 0.0, invert: false, ms: 0.0 };
+        let way = Way { gain_decibels: 0.0, invert: false, delay_milliseconds: 0.0 };
         M418 {
-            on: true, ways: 2, family: Family::LinkwitzRiley, slope_db: 24, hz: [1200.0, 4000.0, 8000.0, 12000.0, 16000.0], way: [way; WAYS_MAX],
+            on: true, ways: 2, family: Family::LinkwitzRiley, slope_decibels: 24, crossover_hertz: [1200.0, 4000.0, 8000.0, 12000.0, 16000.0], way: [way; MAXIMUM_WAYS],
             rate: 0,
-            chains: (0..WAYS_MAX).map(|_| Cascade::new(SECTIONS)).collect(),
-            lines: (0..WAYS_MAX).map(|_| Line { bufs: Vec::new(), w: 0, d: 0 }).collect(),
+            chains: (0..MAXIMUM_WAYS).map(|_| Cascade::new(SECTIONS)).collect(),
+            lines: (0..MAXIMUM_WAYS).map(|_| DelayLine { buffers: Vec::new(), write_position: 0, delay_samples: 0 }).collect(),
         }
     }
 
     /// Gives the order of each low and high pass. Why: the slope is what the face sets.
     pub fn order(&self) -> usize {
-        let n = (self.slope_db as usize).div_ceil(6).clamp(1, 16);
-        if self.family == Family::LinkwitzRiley { n.div_ceil(2).max(1) * 2 } else { n }
+        let order = (self.slope_decibels as usize).div_ceil(6).clamp(1, 16);
+        if self.family == Family::LinkwitzRiley { order.div_ceil(2).max(1) * 2 } else { order }
     }
 
     /// Gives the sign of each high pass inside the tree: −1 for an LR of order 2m with m odd. Why: LP + HP sums flat.
-    fn hp_sign(&self) -> f64 {
+    fn high_pass_sign(&self) -> f64 {
         if self.family == Family::LinkwitzRiley && (self.order() / 2) % 2 == 1 { -1.0 } else { 1.0 }
     }
 
-    /// Gives the sections of way `k` (0-based) at `rate`. Why: the design, the tests and the face's curve.
-    pub fn way_sections(&self, k: usize, rate: f64) -> Vec<Coef> {
-        let (n, f) = (self.order(), self.family);
+    /// Gives the sections of way `way_index` (0-based) at `rate`. Why: the design, the tests and the face's curve.
+    pub fn way_sections(&self, way_index: usize, rate: f64) -> Vec<Coef> {
+        let (order, family) = (self.order(), self.family);
         let mut out = Vec::new();
-        for j in 0..k {
-            out.extend(proto::design(f, n, Kind::HighPass, self.hz[j], rate));
+        for point in 0..way_index {
+            out.extend(proto::design(family, order, Kind::HighPass, self.crossover_hertz[point], rate));
         }
-        if k + 1 < self.ways {
-            out.extend(proto::design(f, n, Kind::LowPass, self.hz[k], rate));
+        if way_index + 1 < self.ways {
+            out.extend(proto::design(family, order, Kind::LowPass, self.crossover_hertz[way_index], rate));
         }
-        for j in k + 1..self.ways - 1 {
-            out.extend(self.allpass(j, rate));
+        for point in way_index + 1..self.ways - 1 {
+            out.extend(self.allpass(point, rate));
         }
         out
     }
 
-    /// Gives the all-pass of point `j`: what its low and high pass sum to. Why: a way below a point keeps in phase.
-    fn allpass(&self, j: usize, rate: f64) -> Vec<Coef> {
-        let n = self.order();
-        let (fam, m) = if self.family == Family::LinkwitzRiley { (Family::Butterworth, n / 2) } else { (Family::Butterworth, n) };
+    /// Gives the all-pass of point `point`: what its low and high pass sum to. Why: a way below a point keeps in phase.
+    fn allpass(&self, point: usize, rate: f64) -> Vec<Coef> {
+        let order = self.order();
+        let (prototype_family, prototype_order) = if self.family == Family::LinkwitzRiley { (Family::Butterworth, order / 2) } else { (Family::Butterworth, order) };
         // the complex pairs only: a real pole's all-pass is not in LP + HP (n odd: exact; LR: m odd has a real pole
         // whose first-order all-pass is in the sum, kept)
-        let k = proto::k_of(self.hz[j], rate);
-        proto::sections_of(&proto::poles(fam, m))
+        let prewarped = proto::k_of(self.crossover_hertz[point], rate);
+        proto::sections_of(&proto::poles(prototype_family, prototype_order))
             .into_iter()
-            .filter(|(_, q)| *q != 0.0 || self.family == Family::LinkwitzRiley)
-            .map(|(w0, q)| proto::section(w0, q, Kind::AllPass, k))
+            .filter(|(_, quality_factor)| *quality_factor != 0.0 || self.family == Family::LinkwitzRiley)
+            .map(|(angular_frequency, quality_factor)| proto::section(angular_frequency, quality_factor, Kind::AllPass, prewarped))
             .collect()
     }
 
-    /// Gives the linear gain of way `k`: its gain, its polarity, and the tree's sign. Why: the design and the tests.
-    pub fn way_gain(&self, k: usize) -> f64 {
-        let w = self.way[k];
-        let g = 10f64.powf(w.gain_db / 20.0) * if w.invert { -1.0 } else { 1.0 };
-        g * self.hp_sign().powi(k as i32)
+    /// Gives the linear gain of way `way_index`: its gain, its polarity, and the tree's sign. Why: the design and the tests.
+    pub fn way_gain(&self, way_index: usize) -> f64 {
+        let way = self.way[way_index];
+        let gain = 10f64.powf(way.gain_decibels / 20.0) * if way.invert { -1.0 } else { 1.0 };
+        gain * self.high_pass_sign().powi(way_index as i32)
     }
 
-    /// Gives the complex response of way `k` at `hz` (filters and gain; not the delay). Why: the known answer.
-    pub fn way_response(&self, k: usize, hz: f64, rate: f64) -> (f64, f64) {
-        let (r, i) = biquad::response(&self.way_sections(k, rate), hz, rate);
-        let g = self.way_gain(k);
-        (r * g, i * g)
+    /// Gives the complex response of way `way_index` at `frequency` (filters and gain; not the delay). Why: the known answer.
+    pub fn way_response(&self, way_index: usize, frequency: f64, rate: f64) -> (f64, f64) {
+        let (real, imaginary) = biquad::response(&self.way_sections(way_index, rate), frequency, rate);
+        let gain = self.way_gain(way_index);
+        (real * gain, imaginary * gain)
     }
 
     /// Designs every way at the known rate into its cascade, and fits the lines. Why: after a change or a new rate.
@@ -200,128 +200,128 @@ impl M418 {
             return;
         }
         let rate = self.rate as f64;
-        for k in 0..self.ways {
-            let s = self.way_sections(k, rate);
-            self.chains[k].set(&s);
+        for way_index in 0..self.ways {
+            let sections = self.way_sections(way_index, rate);
+            self.chains[way_index].set(&sections);
         }
     }
 
-    /// Gives the delay of way `k` in samples at the running rate. Why: "exact to the sample" (issue #127).
-    pub fn samples(&self, k: usize) -> usize {
-        (self.way[k].ms * self.rate as f64 / 1000.0).round() as usize
+    /// Gives the delay of way `way_index` in samples at the running rate. Why: "exact to the sample" (issue #127).
+    pub fn samples(&self, way_index: usize) -> usize {
+        (self.way[way_index].delay_milliseconds * self.rate as f64 / 1000.0).round() as usize
     }
 
-    /// Splits planar `input` into `outs` (one per way, each as many channels and frames; resized here), at `rate`.
+    /// Splits planar `input` into `outputs` (one per way, each as many channels and frames; resized here), at `rate`.
     /// Out (IN off): every way silent. Why: the Tap's racks write each way as its own flow.
-    pub fn split(&mut self, rate: u32, input: &[&[f32]], outs: &mut Vec<Vec<Vec<f32>>>) {
+    pub fn split(&mut self, rate: u32, input: &[&[f32]], outputs: &mut Vec<Vec<Vec<f32>>>) {
         if rate != self.rate && rate > 0 {
             self.rate = rate;
             self.chains.iter_mut().for_each(Cascade::reset);
             self.design();
         }
-        outs.resize_with(self.ways, Vec::new);
-        let frames = input.first().map_or(0, |c| c.len());
-        for k in 0..self.ways {
-            let o = &mut outs[k];
-            o.resize_with(input.len(), Vec::new);
-            for (oc, ic) in o.iter_mut().zip(input) {
-                oc.clear();
+        outputs.resize_with(self.ways, Vec::new);
+        let frames = input.first().map_or(0, |channel| channel.len());
+        for way_index in 0..self.ways {
+            let way_outputs = &mut outputs[way_index];
+            way_outputs.resize_with(input.len(), Vec::new);
+            for (output_channel, input_channel) in way_outputs.iter_mut().zip(input) {
+                output_channel.clear();
                 if self.on {
-                    oc.extend_from_slice(ic);
+                    output_channel.extend_from_slice(input_channel);
                 } else {
-                    oc.resize(frames, 0.0);
+                    output_channel.resize(frames, 0.0);
                 }
             }
             if !self.on {
                 continue;
             }
-            let mut sl: Vec<&mut [f32]> = o.iter_mut().map(|c| c.as_mut_slice()).collect();
-            self.chains[k].process(&mut sl);
-            let g = self.way_gain(k) as f32;
-            if g != 1.0 {
-                o.iter_mut().for_each(|c| c.iter_mut().for_each(|v| *v *= g));
+            let mut slices: Vec<&mut [f32]> = way_outputs.iter_mut().map(|channel| channel.as_mut_slice()).collect();
+            self.chains[way_index].process(&mut slices);
+            let gain = self.way_gain(way_index) as f32;
+            if gain != 1.0 {
+                way_outputs.iter_mut().for_each(|channel| channel.iter_mut().for_each(|sample| *sample *= gain));
             }
-            let d = self.samples(k);
-            self.lines[k].fit(input.len(), d);
-            self.lines[k].run(o);
+            let delay_samples = self.samples(way_index);
+            self.lines[way_index].fit(input.len(), delay_samples);
+            self.lines[way_index].run(way_outputs);
         }
     }
 
     /// Runs as a one-output insert: the ways summed back (an all-pass of every point, with each way's gain, polarity
-    /// and delay). Why: the Dsp trait's process (the XTM's wasm, a golden file); the Tap's racks call `split`.
-    pub fn process(&mut self, rate: u32, chans: &mut [&mut [f32]]) {
-        let input: Vec<Vec<f32>> = chans.iter().map(|c| c.to_vec()).collect();
-        let refs: Vec<&[f32]> = input.iter().map(|c| c.as_slice()).collect();
-        let mut outs = Vec::new();
-        self.split(rate, &refs, &mut outs);
-        for (ch, c) in chans.iter_mut().enumerate() {
-            for (i, s) in c.iter_mut().enumerate() {
-                *s = outs.iter().map(|o| o[ch][i]).sum();
+    /// and delay). Why: the Dsp trait's process (the XTM (Ward-Beck XTM console)'s wasm, a golden file); the Tap's racks call `split`.
+    pub fn process(&mut self, rate: u32, channels: &mut [&mut [f32]]) {
+        let input: Vec<Vec<f32>> = channels.iter().map(|channel| channel.to_vec()).collect();
+        let input_slices: Vec<&[f32]> = input.iter().map(|channel| channel.as_slice()).collect();
+        let mut outputs = Vec::new();
+        self.split(rate, &input_slices, &mut outputs);
+        for (channel_index, channel) in channels.iter_mut().enumerate() {
+            for (frame, sample) in channel.iter_mut().enumerate() {
+                *sample = outputs.iter().map(|way_outputs| way_outputs[channel_index][frame]).sum();
             }
         }
     }
 
-    /// Gives the settings: insert, ways, align (lr / bw), slope, f1 … f5 (Hz), g1 … g6 (dB), inv1 … inv6, d1 … d6 (ms),
+    /// Gives the settings: insert, ways, align (`lr` / `bw`), slope, f1 … f5 (hertz), g1 … g6 (decibels), inv1 … inv6, d1 … d6 (milliseconds),
     /// and `samples`, each way's delay in samples at the running rate (read only). Why: each control of the face is
     /// one key; racks.json keeps them; the face's red screens show the samples.
     pub fn settings(&self) -> Value {
-        let mut m = Map::new();
-        m.insert("insert".into(), json!(self.on));
-        m.insert("ways".into(), json!(self.ways));
-        m.insert("align".into(), json!(self.family.word()));
-        m.insert("slope".into(), json!(self.slope_db));
-        m.insert("samples".into(), json!((0..WAYS_MAX).map(|k| self.samples(k)).collect::<Vec<_>>()));
-        for (j, f) in self.hz.iter().enumerate() {
-            m.insert(format!("f{}", j + 1), json!(f));
+        let mut map = Map::new();
+        map.insert("insert".into(), json!(self.on));
+        map.insert("ways".into(), json!(self.ways));
+        map.insert("align".into(), json!(self.family.word()));
+        map.insert("slope".into(), json!(self.slope_decibels));
+        map.insert("samples".into(), json!((0..MAXIMUM_WAYS).map(|way_index| self.samples(way_index)).collect::<Vec<_>>()));
+        for (point, frequency) in self.crossover_hertz.iter().enumerate() {
+            map.insert(format!("f{}", point + 1), json!(frequency));
         }
-        for (k, w) in self.way.iter().enumerate() {
-            m.insert(format!("g{}", k + 1), json!(w.gain_db));
-            m.insert(format!("inv{}", k + 1), json!(w.invert));
-            m.insert(format!("d{}", k + 1), json!(w.ms));
+        for (way_index, way) in self.way.iter().enumerate() {
+            map.insert(format!("g{}", way_index + 1), json!(way.gain_decibels));
+            map.insert(format!("inv{}", way_index + 1), json!(way.invert));
+            map.insert(format!("d{}", way_index + 1), json!(way.delay_milliseconds));
         }
-        Value::Object(m)
+        Value::Object(map)
     }
 
     /// Changes controls; nothing changes when one is wrong (a point out of order too: F1 < F2 < … for the ways used).
     /// Why: racks.json gives back what `settings` gave; a face turns one knob at a time.
-    pub fn set(&mut self, c: &Map<String, Value>) -> Result<(), String> {
-        let mut x = M418 { on: self.on, ways: self.ways, family: self.family, slope_db: self.slope_db, hz: self.hz, way: self.way, rate: 0, chains: Vec::new(), lines: Vec::new() };
-        for (k, v) in c {
-            let idx = |p: &str, n: usize| k.strip_prefix(p).and_then(|d| d.parse::<usize>().ok()).filter(|i| (1..=n).contains(i)).map(|i| i - 1);
-            match k.as_str() {
-                "insert" => x.on = v.as_bool().ok_or("insert must be true or false")?,
-                "ways" => x.ways = num(k, v, 2.0, WAYS_MAX as f64)?.round() as usize,
+    pub fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String> {
+        let mut next = M418 { on: self.on, ways: self.ways, family: self.family, slope_decibels: self.slope_decibels, crossover_hertz: self.crossover_hertz, way: self.way, rate: 0, chains: Vec::new(), lines: Vec::new() };
+        for (key, value) in changes {
+            let numbered = |prefix: &str, count: usize| key.strip_prefix(prefix).and_then(|digits| digits.parse::<usize>().ok()).filter(|number| (1..=count).contains(number)).map(|number| number - 1);
+            match key.as_str() {
+                "insert" => next.on = value.as_bool().ok_or("insert must be true or false")?,
+                "ways" => next.ways = number(key, value, 2.0, MAXIMUM_WAYS as f64)?.round() as usize,
                 "align" => {
-                    x.family = match v.as_str() {
+                    next.family = match value.as_str() {
                         Some("lr") => Family::LinkwitzRiley,
                         Some("bw") => Family::Butterworth,
                         _ => return Err("align must be lr or bw".into()),
                     }
                 }
-                "slope" => x.slope_db = num(k, v, 6.0, 96.0)?.round() as u32,
+                "slope" => next.slope_decibels = number(key, value, 6.0, 96.0)?.round() as u32,
                 "samples" => {} // read only
                 _ => {
-                    if let Some(j) = idx("f", WAYS_MAX - 1) {
-                        x.hz[j] = num(k, v, 20.0, 20000.0)?;
-                    } else if let Some(j) = idx("inv", WAYS_MAX) {
-                        x.way[j].invert = v.as_bool().ok_or_else(|| format!("{k} must be true or false"))?;
-                    } else if let Some(j) = idx("g", WAYS_MAX) {
-                        x.way[j].gain_db = num(k, v, -40.0, 12.0)?;
-                    } else if let Some(j) = idx("d", WAYS_MAX) {
-                        x.way[j].ms = num(k, v, 0.0, MAX_MS)?;
+                    if let Some(point) = numbered("f", MAXIMUM_WAYS - 1) {
+                        next.crossover_hertz[point] = number(key, value, 20.0, 20000.0)?;
+                    } else if let Some(way_index) = numbered("inv", MAXIMUM_WAYS) {
+                        next.way[way_index].invert = value.as_bool().ok_or_else(|| format!("{key} must be true or false"))?;
+                    } else if let Some(way_index) = numbered("g", MAXIMUM_WAYS) {
+                        next.way[way_index].gain_decibels = number(key, value, -40.0, 12.0)?;
+                    } else if let Some(way_index) = numbered("d", MAXIMUM_WAYS) {
+                        next.way[way_index].delay_milliseconds = number(key, value, 0.0, MAXIMUM_DELAY_MILLISECONDS)?;
                     } else {
-                        return Err(format!("M418 has no control '{k}'"));
+                        return Err(format!("M418 has no control '{key}'"));
                     }
                 }
             }
         }
-        if x.family == Family::LinkwitzRiley && x.slope_db % 12 != 0 {
+        if next.family == Family::LinkwitzRiley && next.slope_decibels % 12 != 0 {
             return Err("an LR's slope is 12, 24 … 96".into());
         }
-        if x.hz[..x.ways - 1].windows(2).any(|p| p[1] <= p[0]) {
+        if next.crossover_hertz[..next.ways - 1].windows(2).any(|pair| pair[1] <= pair[0]) {
             return Err("the points must rise: F1 < F2 < …".into());
         }
-        (self.on, self.ways, self.family, self.slope_db, self.hz, self.way) = (x.on, x.ways, x.family, x.slope_db, x.hz, x.way);
+        (self.on, self.ways, self.family, self.slope_decibels, self.crossover_hertz, self.way) = (next.on, next.ways, next.family, next.slope_decibels, next.crossover_hertz, next.way);
         self.design();
         Ok(())
     }
@@ -329,7 +329,7 @@ impl M418 {
     /// Gives the meters: `lamp` (IN), `order`, each way's delay in samples. Why: the face shows the delay to the
     /// sample, the IN lamp.
     pub fn meters(&self) -> Value {
-        json!({"lamp": self.on, "order": self.order(), "samples": (0..self.ways).map(|k| self.samples(k)).collect::<Vec<_>>()})
+        json!({"lamp": self.on, "order": self.order(), "samples": (0..self.ways).map(|way_index| self.samples(way_index)).collect::<Vec<_>>()})
     }
 }
 
@@ -337,145 +337,145 @@ impl M418 {
 mod tests {
     use super::*;
 
-    fn set(m: &mut M418, v: Value) {
-        m.set(v.as_object().unwrap()).unwrap();
+    fn set(crossover: &mut M418, settings: Value) {
+        crossover.set(settings.as_object().unwrap()).unwrap();
     }
 
-    /// Gives |Σ ways| at `hz`, dB. Why: the sum of a crossover's ways is the known answer.
-    fn sum_db(m: &M418, hz: f64, rate: f64) -> f64 {
-        let (mut r, mut i) = (0.0, 0.0);
-        for k in 0..m.ways {
-            let (a, b) = m.way_response(k, hz, rate);
-            r += a;
-            i += b;
+    /// Gives |Σ ways| at `frequency`, decibels. Why: the sum of a crossover's ways is the known answer.
+    fn sum_decibels(crossover: &M418, frequency: f64, rate: f64) -> f64 {
+        let (mut real, mut imaginary) = (0.0, 0.0);
+        for way_index in 0..crossover.ways {
+            let (way_real, way_imaginary) = crossover.way_response(way_index, frequency, rate);
+            real += way_real;
+            imaginary += way_imaginary;
         }
-        10.0 * (r * r + i * i).log10()
+        10.0 * (real * real + imaginary * imaginary).log10()
     }
 
-    /// The issue's known answer: an LR4 2-way sums flat, ± 0.1 dB, 20 Hz … 20 kHz (every 1/24 octave), at 44.1, 48
-    /// and 96 kHz; and through audio (white-ish noise, the sum's RMS against the input's).
+    /// The issue's known answer: an LR4 2-way sums flat, ± 0.1 decibels, 20 hertz … 20 kilohertz (every 1/24 octave), at 44.1, 48
+    /// and 96 kilohertz; and through audio (white-ish noise, the sum's RMS (Root Mean Square) against the input's).
     #[test]
-    fn lr4_two_way_sums_flat() {
+    fn linkwitz_riley_4_two_way_sums_flat() {
         for rate in [44100.0, 48000.0, 96000.0] {
-            let mut m = M418::new();
-            set(&mut m, json!({"ways": 2, "align": "lr", "slope": 24, "f1": 1200.0}));
-            for k in 0..=240 {
-                let f = 20.0 * 1000f64.powf(k as f64 / 240.0);
-                let d = sum_db(&m, f, rate);
-                assert!(d.abs() <= 0.1, "{rate}: {d:.3} dB at {f:.0} Hz");
+            let mut crossover = M418::new();
+            set(&mut crossover, json!({"ways": 2, "align": "lr", "slope": 24, "f1": 1200.0}));
+            for step in 0..=240 {
+                let frequency = 20.0 * 1000f64.powf(step as f64 / 240.0);
+                let deviation = sum_decibels(&crossover, frequency, rate);
+                assert!(deviation.abs() <= 0.1, "{rate}: {deviation:.3} dB at {frequency:.0} Hz");
             }
-            // each way −6 dB at the point
-            for k in 0..2 {
-                let (a, b) = m.way_response(k, 1200.0, rate);
-                assert!((10.0 * (a * a + b * b).log10() + 6.02).abs() < 0.05);
+            // each way −6 decibels at the point
+            for way_index in 0..2 {
+                let (real, imaginary) = crossover.way_response(way_index, 1200.0, rate);
+                assert!((10.0 * (real * real + imaginary * imaginary).log10() + 6.02).abs() < 0.05);
             }
         }
     }
 
-    /// Every LR slope (12 … 96) and every count of ways (2 … 6) sums flat, ± 0.1 dB. Why: the tree holds for all.
+    /// Every LR slope (12 … 96) and every count of ways (2 … 6) sums flat, ± 0.1 decibels. Why: the tree holds for all.
     #[test]
-    fn every_lr_tree_sums_flat() {
+    fn every_linkwitz_riley_tree_sums_flat() {
         for slope in [12, 24, 36, 48, 72, 96] {
             for ways in 2..=6 {
-                let mut m = M418::new();
-                set(&mut m, json!({"ways": ways, "align": "lr", "slope": slope, "f1": 80.0, "f2": 400.0, "f3": 1600.0, "f4": 5000.0, "f5": 11000.0}));
-                for k in 0..=120 {
-                    let f = 20.0 * 1000f64.powf(k as f64 / 120.0);
-                    let d = sum_db(&m, f, 48000.0);
-                    assert!(d.abs() <= 0.1, "LR{} {ways}-way: {d:.3} dB at {f:.0} Hz", slope / 6);
+                let mut crossover = M418::new();
+                set(&mut crossover, json!({"ways": ways, "align": "lr", "slope": slope, "f1": 80.0, "f2": 400.0, "f3": 1600.0, "f4": 5000.0, "f5": 11000.0}));
+                for step in 0..=120 {
+                    let frequency = 20.0 * 1000f64.powf(step as f64 / 120.0);
+                    let deviation = sum_decibels(&crossover, frequency, 48000.0);
+                    assert!(deviation.abs() <= 0.1, "LR{} {ways}-way: {deviation:.3} dB at {frequency:.0} Hz", slope / 6);
                 }
             }
         }
     }
 
-    /// An odd Butterworth (18 dB/oct) 3-way sums flat too, ± 0.1 dB; an even one is −3 dB at its points per way.
+    /// An odd Butterworth (18 decibels an octave) 3-way sums flat too, ± 0.1 decibels; an even one is −3 decibels at its points per way.
     #[test]
     fn butterworth() {
-        let mut m = M418::new();
-        set(&mut m, json!({"ways": 3, "align": "bw", "slope": 18, "f1": 300.0, "f2": 3000.0}));
-        for k in 0..=120 {
-            let f = 20.0 * 1000f64.powf(k as f64 / 120.0);
-            assert!(sum_db(&m, f, 48000.0).abs() <= 0.1, "BW3 at {f:.0} Hz: {:.3}", sum_db(&m, f, 48000.0));
+        let mut crossover = M418::new();
+        set(&mut crossover, json!({"ways": 3, "align": "bw", "slope": 18, "f1": 300.0, "f2": 3000.0}));
+        for step in 0..=120 {
+            let frequency = 20.0 * 1000f64.powf(step as f64 / 120.0);
+            assert!(sum_decibels(&crossover, frequency, 48000.0).abs() <= 0.1, "BW3 at {frequency:.0} Hz: {:.3}", sum_decibels(&crossover, frequency, 48000.0));
         }
-        set(&mut m, json!({"slope": 24}));
-        let (a, b) = m.way_response(0, 300.0, 48000.0);
-        assert!((10.0 * (a * a + b * b).log10() + 3.01).abs() < 0.05);
+        set(&mut crossover, json!({"slope": 24}));
+        let (real, imaginary) = crossover.way_response(0, 300.0, 48000.0);
+        assert!((10.0 * (real * real + imaginary * imaginary).log10() + 3.01).abs() < 0.05);
     }
 
     /// The issue's known answer: each way's delay is exact to the sample. An impulse through a 3-way with 0, 1.5 and
-    /// 7.3 ms at 48 kHz: each way's output is silent before round(ms · 48), and the delayed way equals the undelayed
+    /// 7.3 milliseconds at 48 kilohertz: each way's output is silent before round(milliseconds · 48), and the delayed way equals the undelayed
     /// one shifted by exactly that many samples. Also run in odd-sized blocks, as the Tap does.
     #[test]
     fn delays_are_exact_to_the_sample() {
-        let run = |ms: [f64; 3], block: usize| {
-            let mut m = M418::new();
-            set(&mut m, json!({"ways": 3, "f1": 300.0, "f2": 3000.0, "d1": ms[0], "d2": ms[1], "d3": ms[2]}));
-            let n = 2048;
-            let mut x = vec![0f32; n];
-            x[0] = 1.0;
+        let run = |delays: [f64; 3], block: usize| {
+            let mut crossover = M418::new();
+            set(&mut crossover, json!({"ways": 3, "f1": 300.0, "f2": 3000.0, "d1": delays[0], "d2": delays[1], "d3": delays[2]}));
+            let sample_count = 2048;
+            let mut impulse = vec![0f32; sample_count];
+            impulse[0] = 1.0;
             let mut ways = vec![Vec::new(); 3];
-            for blk in x.chunks(block) {
-                let mut outs = Vec::new();
-                m.split(48000, &[blk], &mut outs);
-                for k in 0..3 {
-                    ways[k].extend_from_slice(&outs[k][0]);
+            for block in impulse.chunks(block) {
+                let mut way_outputs = Vec::new();
+                crossover.split(48000, &[block], &mut way_outputs);
+                for way_index in 0..3 {
+                    ways[way_index].extend_from_slice(&way_outputs[way_index][0]);
                 }
             }
-            (ways, m)
+            (ways, crossover)
         };
         let (base, _) = run([0.0; 3], 64);
-        let (late, m) = run([0.0, 1.5, 7.3], 97);
-        assert_eq!(m.samples(1), 72);
-        assert_eq!(m.samples(2), 350);
-        for k in 0..3 {
-            let d = m.samples(k);
-            assert!(late[k][..d].iter().all(|v| *v == 0.0), "way {} before its delay", k + 1);
-            for i in 0..2048 - d {
-                assert_eq!(late[k][i + d], base[k][i], "way {} sample {i}", k + 1);
+        let (late, crossover) = run([0.0, 1.5, 7.3], 97);
+        assert_eq!(crossover.samples(1), 72);
+        assert_eq!(crossover.samples(2), 350);
+        for way_index in 0..3 {
+            let delay_samples = crossover.samples(way_index);
+            assert!(late[way_index][..delay_samples].iter().all(|sample| *sample == 0.0), "way {} before its delay", way_index + 1);
+            for sample_index in 0..2048 - delay_samples {
+                assert_eq!(late[way_index][sample_index + delay_samples], base[way_index][sample_index], "way {} sample {sample_index}", way_index + 1);
             }
         }
-        assert_eq!(m.meters()["samples"], json!([0, 72, 350]));
-        assert_eq!(m.settings()["samples"], json!([0, 72, 350, 0, 0, 0]));
+        assert_eq!(crossover.meters()["samples"], json!([0, 72, 350]));
+        assert_eq!(crossover.settings()["samples"], json!([0, 72, 350, 0, 0, 0]));
     }
 
-    /// Gain and polarity: way 2 at −6 dB inverted reads −6 dB with its sign flipped against way 2 plain.
+    /// Gain and polarity: way 2 at −6 decibels inverted reads −6 decibels with its sign flipped against way 2 plain.
     #[test]
     fn gain_and_polarity() {
-        let mut m = M418::new();
-        let (a, b) = m.way_response(1, 5000.0, 48000.0);
-        set(&mut m, json!({"g2": -6.0, "inv2": true}));
-        let (c, d) = m.way_response(1, 5000.0, 48000.0);
-        let k = -(10f64.powf(-6.0 / 20.0));
-        assert!((c - a * k).abs() < 1e-12 && (d - b * k).abs() < 1e-12);
+        let mut crossover = M418::new();
+        let (real, imaginary) = crossover.way_response(1, 5000.0, 48000.0);
+        set(&mut crossover, json!({"g2": -6.0, "inv2": true}));
+        let (changed_real, changed_imaginary) = crossover.way_response(1, 5000.0, 48000.0);
+        let expected_gain = -(10f64.powf(-6.0 / 20.0));
+        assert!((changed_real - real * expected_gain).abs() < 1e-12 && (changed_imaginary - imaginary * expected_gain).abs() < 1e-12);
     }
 
     /// OUT: every way silent; the one-output insert (`process`) is the sum, flat for an LR4.
     #[test]
     fn out_is_silent_and_process_is_the_sum() {
-        let mut m = M418::new();
-        let tone: Vec<f32> = (0..4800).map(|i| (std::f64::consts::TAU * 1200.0 * i as f64 / 48000.0).sin() as f32).collect();
-        let mut y = tone.clone();
-        m.process(48000, &mut [&mut y[..]]);
-        let rms = |s: &[f32]| (s.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
-        assert!((20.0 * (rms(&y[2400..]) / rms(&tone[2400..])).log10()).abs() < 0.05);
-        set(&mut m, json!({"insert": false}));
-        let mut outs = Vec::new();
-        m.split(48000, &[&tone[..]], &mut outs);
-        assert!(outs.iter().all(|o| o[0].iter().all(|v| *v == 0.0)));
+        let mut crossover = M418::new();
+        let tone: Vec<f32> = (0..4800).map(|sample_index| (std::f64::consts::TAU * 1200.0 * sample_index as f64 / 48000.0).sin() as f32).collect();
+        let mut output = tone.clone();
+        crossover.process(48000, &mut [&mut output[..]]);
+        let root_mean_square = |samples: &[f32]| (samples.iter().map(|sample| (*sample as f64).powi(2)).sum::<f64>() / samples.len() as f64).sqrt();
+        assert!((20.0 * (root_mean_square(&output[2400..]) / root_mean_square(&tone[2400..])).log10()).abs() < 0.05);
+        set(&mut crossover, json!({"insert": false}));
+        let mut ways = Vec::new();
+        crossover.split(48000, &[&tone[..]], &mut ways);
+        assert!(ways.iter().all(|way_outputs| way_outputs[0].iter().all(|sample| *sample == 0.0)));
     }
 
     /// Settings round-trip; a wrong control, a point out of order, or an LR slope not a multiple of 12, change nothing.
     #[test]
     fn settings_round_trip_and_are_checked() {
-        let mut m = M418::new();
-        set(&mut m, json!({"ways": 4, "align": "bw", "slope": 30, "f1": 90.0, "f2": 900.0, "f3": 6000.0, "g3": -3.0, "inv4": true, "d2": 2.5}));
-        let mut n = M418::new();
-        n.set(m.settings().as_object().unwrap()).unwrap();
-        assert_eq!(n.settings(), m.settings());
-        let before = n.settings();
+        let mut crossover = M418::new();
+        set(&mut crossover, json!({"ways": 4, "align": "bw", "slope": 30, "f1": 90.0, "f2": 900.0, "f3": 6000.0, "g3": -3.0, "inv4": true, "d2": 2.5}));
+        let mut copy = M418::new();
+        copy.set(crossover.settings().as_object().unwrap()).unwrap();
+        assert_eq!(copy.settings(), crossover.settings());
+        let before = copy.settings();
         for bad in [json!({"f2": 50.0}), json!({"align": "lr", "slope": 30}), json!({"g1": 20.0}), json!({"q": 1})] {
-            assert!(n.set(bad.as_object().unwrap()).is_err());
-            assert_eq!(n.settings(), before);
+            assert!(copy.set(bad.as_object().unwrap()).is_err());
+            assert_eq!(copy.settings(), before);
         }
     }
 }

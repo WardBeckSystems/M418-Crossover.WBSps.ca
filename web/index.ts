@@ -3,7 +3,7 @@
  * The M418 Crossover's face (M418.ts). It stands in MONITORING → CROSSOVER (three of them); the shell
  * assembles that rack (src/views/crossover-view.ts), since a module repository may not import another.
  *
- * Why its own repo: every module its own repo, face and DSP together (user, 2026-12-13: "each deserves its own repo").
+ * Why its own repository: every module its own repository, face and DSP (Digital Signal Processing) together (user, 2026-12-13: "each deserves its own repository").
  */
 
 export { m418 } from './M418';
