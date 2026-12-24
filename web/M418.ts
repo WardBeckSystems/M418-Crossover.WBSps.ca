@@ -100,7 +100,7 @@ function curveSvg(settings: Record<string, Setting>): string {
 }
 
 /** Makes an M418 face with id `id`. Why: the CROSSOVER rack (MONITORING) puts three. */
-export function m418(id: string): InsertFace {
+export function makeCrossoverFace(id: string): InsertFace {
   return {
     id, label: 'CROSSOVER', groups: [], panel: PANEL, units: 3,
     html: (settings: Record<string, Setting>) => {

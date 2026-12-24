@@ -6,4 +6,4 @@
  * Why its own repository: every module its own repository, face and DSP (Digital Signal Processing) together (user, 2026-12-13: "each deserves its own repository").
  */
 
-export { m418 } from './M418';
+export { makeCrossoverFace } from './M418';
