@@ -7,8 +7,8 @@
 <!-- /made:top -->
 
 The **M418 Crossover** of the Ward-Beck XTM (MONITORING → CROSSOVER, three modules wide): one input (1 … 64
-channels) split into 2 … 6 ways for a PA zone's loudspeakers, each way its own flow. Run by the
-[Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap). From the DSP Modules Audit of
+channels) split into 2 … 6 ways for the loudspeakers of a PA (public address) zone, each way its own flow. Run by the
+[Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap). From the DSP (digital signal processing) Modules Audit of
 2026-12-13 (2026\|59), issue [XTM.WBSps.ca#127](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/127) (was XOV).
 
 ## Front
@@ -175,20 +175,20 @@ Crate [`wbs-crossover`](https://github.com/WardBeckSystems/M418-Crossover.WBSps.
 
 | Public item | What it does |
 |---|---|
-| `const WAYS_MAX: usize = 6` | The most ways. |
-| `const MAX_MS: f64 = 1000.0` | The longest delay of a way, ms (the M423K's). |
-| `struct Way` | The settings of one way: gain dB, polarity inverted, delay ms. |
+| `const MAXIMUM_WAYS: usize = 6` | The most ways. |
+| `const MAXIMUM_DELAY_MILLISECONDS: f64 = 1000.0` | The longest delay of a way, milliseconds (the M423K's). |
+| `struct Way` | The settings of one way: gain decibels, polarity inverted, delay milliseconds. |
 | `struct M418` | The M418 Crossover. |
-| `fn new() -> M418` (`M418`) | Makes a 2-way LR 24 dB/oct crossover at 1.2 kHz (the points above it ready for more ways), IN, every way at 0 dB, no delay. |
+| `fn new() -> M418` (`M418`) | Makes a 2-way LR 24 decibels an octave crossover at 1.2 kilohertz (the points above it ready for more ways), IN, every way at 0 decibels, no delay. |
 | `fn order(&self) -> usize` (`M418`) | Gives the order of each low and high pass. |
-| `fn way_sections(&self, k: usize, rate: f64) -> Vec<Coef>` (`M418`) | Gives the sections of way `k` (0-based) at `rate`. |
-| `fn way_gain(&self, k: usize) -> f64` (`M418`) | Gives the linear gain of way `k`: its gain, its polarity, and the tree's sign. |
-| `fn way_response(&self, k: usize, hz: f64, rate: f64) -> (f64, f64)` (`M418`) | Gives the complex response of way `k` at `hz` (filters and gain; not the delay). |
-| `fn samples(&self, k: usize) -> usize` (`M418`) | Gives the delay of way `k` in samples at the running rate. |
-| `fn split(&mut self, rate: u32, input: &[&[f32]], outs: &mut Vec<Vec<Vec<f32>>>)` (`M418`) | Splits planar `input` into `outs` (one per way, each as many channels and frames; resized here), at `rate`. |
-| `fn process(&mut self, rate: u32, chans: &mut [&mut [f32]])` (`M418`) | Runs as a one-output insert: the ways summed back (an all-pass of every point, with each way's gain, polarity and delay). |
-| `fn settings(&self) -> Value` (`M418`) | Gives the settings: insert, ways, align (lr / bw), slope, f1 … f5 (Hz), g1 … g6 (dB), inv1 … inv6, d1 … d6 (ms), and `samples`, each way's delay in samples at … |
-| `fn set(&mut self, c: &Map<String, Value>) -> Result<(), String>` (`M418`) | Changes controls; nothing changes when one is wrong (a point out of order too: F1 &lt; F2 &lt; … for the ways used). |
+| `fn way_sections(&self, way_index: usize, rate: f64) -> Vec<Coef>` (`M418`) | Gives the sections of way `way_index` (0-based) at `rate`. |
+| `fn way_gain(&self, way_index: usize) -> f64` (`M418`) | Gives the linear gain of way `way_index`: its gain, its polarity, and the tree's sign. |
+| `fn way_response(&self, way_index: usize, frequency: f64, rate: f64) -> (f64, f64)` (`M418`) | Gives the complex response of way `way_index` at `frequency` (filters and gain; not the delay). |
+| `fn samples(&self, way_index: usize) -> usize` (`M418`) | Gives the delay of way `way_index` in samples at the running rate. |
+| `fn split(&mut self, rate: u32, input: &[&[f32]], outputs: &mut Vec<Vec<Vec<f32>>>)` (`M418`) | Splits planar `input` into `outputs` (one per way, each as many channels and frames; resized here), at `rate`. |
+| `fn process(&mut self, rate: u32, channels: &mut [&mut [f32]])` (`M418`) | Runs as a one-output insert: the ways summed back (an all-pass of every point, with each way's gain, polarity and delay). |
+| `fn settings(&self) -> Value` (`M418`) | Gives the settings: insert, ways, align (`lr` / `bw`), slope, f1 … f5 (hertz), g1 … g6 (decibels), inv1 … inv6, d1 … d6 (milliseconds), and `samples`, each … |
+| `fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String>` (`M418`) | Changes controls; nothing changes when one is wrong (a point out of order too: F1 &lt; F2 &lt; … for the ways used). |
 | `fn meters(&self) -> Value` (`M418`) | Gives the meters: `lamp` (IN), `order`, each way's delay in samples. |
 
 Insert id: `M418`, in the list `MODULES` of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). Each one has the same hooks there (`Dsp`): `process`, `settings`, `set`, `meters`. Its meters: `lamp`, `order`, `samples`.
@@ -197,7 +197,7 @@ Insert id: `M418`, in the list `MODULES` of [`wbs-inserts`](https://github.com/W
 
 | Export | File | What it is |
 |---|---|---|
-| `m418(id)` | [web/M418.ts](web/M418.ts) | Makes an M418 face with id `id`. |
+| `makeCrossoverFace(id)` | [web/M418.ts](web/M418.ts) | Makes an M418 face with id `id`. |
 
 The bucket shell of the XTM (`src/modules/insert-rack.ts`) draws the panel and puts `data-ir-mod="<id>"` and `data-ir-key="<setting>"` on each control. The settings on this face: `ways`, `align`, `slope`, `g1`, `d1`, `inv1`, `f1`, `g2`, `d2`, `inv2`, `f2`, `g3`, `d3`, `inv3`, `f3`, `g4`, `d4`, `inv4`, `f4`, `g5`, `d5`, `inv5`, `f5`, `g6`, `d6`, `inv6`, `insert`.
 <!-- /made:hooks -->
@@ -215,18 +215,18 @@ wbs-crossover = { git = "https://github.com/WardBeckSystems/M418-Crossover.WBSps
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-//! One channel into three ways, the third way 1.5 ms late. Run: `cargo run --example use_it`.
+//! One channel into three ways, the third way 1.5 milliseconds late. Run: `cargo run --example use_it`.
 use serde_json::json;
 use wbs_crossover::M418;
 
 fn main() {
-    let mut xov = M418::new();
-    xov.set(json!({"ways": 3, "f1": 250.0, "f2": 2500.0, "d3": 1.5}).as_object().unwrap()).unwrap();
+    let mut crossover = M418::new();
+    crossover.set(json!({"ways": 3, "f1": 250.0, "f2": 2500.0, "d3": 1.5}).as_object().unwrap()).unwrap();
     let input = vec![0.1f32; 480];
     let mut ways = Vec::new(); // ways[way][channel][frame]
-    xov.split(48000, &[&input], &mut ways);
+    crossover.split(48000, &[&input], &mut ways);
     assert_eq!((ways.len(), ways[0].len(), ways[0][0].len()), (3, 1, 480));
-    assert_eq!(xov.samples(2), 72);
+    assert_eq!(crossover.samples(2), 72);
 }
 ```
 
@@ -249,7 +249,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Crossover.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/views/crossover-view.ts`):
 
   ```ts
-  import { m418 } from '../../Crossover.WBSps.ca/web';
+  import { makeCrossoverFace } from '../../Crossover.WBSps.ca/web';
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -289,6 +289,20 @@ the sample. Ward-Beck-Plugin-Core `inserts` lists it as `M418` with `Dsp::ways()
 **Face** ([`web/M418.ts`](web/M418.ts), [`web/index.ts`](web/index.ts)): drawn and driven by the XTM's
 `src/modules/insert-rack.ts` (`units: 3`). The CROSSOVER bucket (the XTM's `src/views/crossover-view.ts`): three M418, nine modules wide (the M404F FIR Filter
 that stood first moved to PROCESSING → FILTERS on 2026-12-13).
+
+## Install and deploy
+
+1. Install the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap). On Linux, run `bash install.sh` from its download (see its README for the other systems).
+2. The M418 is built into the Tap, through the `wbs-inserts` crate of Ward-Beck-Plugin-Core.
+3. The face is part of the XTM (Ward-Beck XTM console) build. There is no separate install for it.
+4. To deploy a change, push this repository. Then move the submodule pointer in the XTM and the dependency in the Audio Tap, and build them again.
+After step 4, run `cargo update -p wbs-crossover` in the Audio Tap, so that `Cargo.lock` takes the new commit.
+
+## MIDI (Musical Instrument Digital Interface) 2.0 profile
+
+See [midi/README.md](midi/README.md) and [midi/profile.json](midi/profile.json). The Tap has one profile for all insert racks. It includes the `racks/m418/…` parameters.
+The profile is a draft under the development manufacturer identifier 7D. It is not registered with the MIDI Association.
+The XTM tool `tools/midi2_profiles.py` writes these files. Do not edit them by hand.
 
 ## Licence
 
