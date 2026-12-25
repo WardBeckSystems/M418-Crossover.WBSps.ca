@@ -50,3 +50,5 @@ Profile `7D 00 00 13 01`. Resources: ResourceList, DeviceInfo, State.
 | `racks/m418/pre_gain_db` | number |
 | `racks/m418/slope` | number |
 | `racks/m418/ways` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.
