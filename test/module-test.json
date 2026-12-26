@@ -2,6 +2,7 @@
   "views": [
     {"view": "crossover", "minModules": 3, "models": ["M418"]}
   ],
+  "rust": {"crates": ["wbs-crossover"]},
   "api": [
     {"path": "/api/racks", "keys": ["modules", "racks"]}
   ]
