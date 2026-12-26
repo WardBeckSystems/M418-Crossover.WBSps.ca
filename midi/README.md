@@ -19,6 +19,7 @@ Profile `7D 00 00 13 01`. Resources: ResourceList, DeviceInfo, State.
 
 | Parameter | Kind |
 |---|---|
+| `racks/m418/align` | enum |
 | `racks/m418/d1` | number |
 | `racks/m418/d2` | number |
 | `racks/m418/d3` | number |
