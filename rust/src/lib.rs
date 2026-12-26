@@ -29,7 +29,7 @@
 //! Build with it: `examples/use_it.rs`.
 
 use serde_json::{json, Map, Value};
-use wbs_filter_design::biquad::{self, Cascade, Coef};
+use wbs_filter_design::biquad::{self, Cascade, Coef, MAXIMUM_CHANNELS};
 use wbs_filter_design::proto::{self, Family, Kind};
 
 /// The most ways.
@@ -235,8 +235,14 @@ impl M418 {
             if !self.on {
                 continue;
             }
-            let mut slices: Vec<&mut [f32]> = way_outputs.iter_mut().map(|channel| channel.as_mut_slice()).collect();
-            self.chains[way_index].process(&mut slices);
+            // The slices on the stack: `split` runs on audio threads, which must not allocate (WBSps.ca-Site-building-tools#43).
+            let mut slices: [&mut [f32]; MAXIMUM_CHANNELS] = std::array::from_fn(|_| <&mut [f32]>::default());
+            let mut channel_count = 0;
+            for (slice, channel) in slices.iter_mut().zip(way_outputs.iter_mut()) {
+                *slice = channel.as_mut_slice();
+                channel_count += 1;
+            }
+            self.chains[way_index].process(&mut slices[..channel_count]);
             let gain = self.way_gain(way_index) as f32;
             if gain != 1.0 {
                 way_outputs.iter_mut().for_each(|channel| channel.iter_mut().for_each(|sample| *sample *= gain));
