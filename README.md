@@ -288,7 +288,7 @@ the sample. Ward-Beck-Plugin-Core `inserts` lists it as `M418` with `Dsp::ways()
 
 **Face** ([`web/M418.ts`](web/M418.ts), [`web/index.ts`](web/index.ts)): drawn and driven by the XTM's
 `src/modules/insert-rack.ts` (`units: 3`). The CROSSOVER bucket (the XTM's `src/views/crossover-view.ts`): three M418, nine modules wide (the M404F FIR Filter
-that stood first moved to PROCESSING → FILTERS on 2026-12-13).
+that stood first moved to FILTERS → FILTERS on 2026-12-13).
 
 ## Install and deploy
 
