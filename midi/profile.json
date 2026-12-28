@@ -30,7 +30,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -256,6 +257,378 @@
           "max": 6.0,
           "step": 1.0,
           "unit": ""
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M418/input",
+          "label": "RECEIVER",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M418/rack",
+          "label": "RACK ON",
+          "role": "switch",
+          "parameters": [
+            "racks/m418/on"
+          ]
+        },
+        {
+          "name": "M418/pre",
+          "label": "PRE GAIN AND DRIVE",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/pre_gain_db",
+            "racks/m418/pre_drive"
+          ]
+        },
+        {
+          "name": "M418/in",
+          "label": "IN",
+          "role": "switch",
+          "parameters": [
+            "racks/m418/insert"
+          ]
+        },
+        {
+          "name": "M418/design",
+          "label": "TREE DESIGN",
+          "role": "control",
+          "parameters": [
+            "racks/m418/ways",
+            "racks/m418/slope",
+            "racks/m418/f1",
+            "racks/m418/f2",
+            "racks/m418/f3",
+            "racks/m418/f4",
+            "racks/m418/f5"
+          ]
+        },
+        {
+          "name": "M418/filter1",
+          "label": "WAY 1 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain1",
+          "label": "WAY 1 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g1",
+            "racks/m418/inv1"
+          ]
+        },
+        {
+          "name": "M418/delay1",
+          "label": "WAY 1 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d1"
+          ]
+        },
+        {
+          "name": "M418/filter2",
+          "label": "WAY 2 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain2",
+          "label": "WAY 2 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g2",
+            "racks/m418/inv2"
+          ]
+        },
+        {
+          "name": "M418/delay2",
+          "label": "WAY 2 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d2"
+          ]
+        },
+        {
+          "name": "M418/filter3",
+          "label": "WAY 3 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain3",
+          "label": "WAY 3 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g3",
+            "racks/m418/inv3"
+          ]
+        },
+        {
+          "name": "M418/delay3",
+          "label": "WAY 3 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d3"
+          ]
+        },
+        {
+          "name": "M418/filter4",
+          "label": "WAY 4 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain4",
+          "label": "WAY 4 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g4",
+            "racks/m418/inv4"
+          ]
+        },
+        {
+          "name": "M418/delay4",
+          "label": "WAY 4 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d4"
+          ]
+        },
+        {
+          "name": "M418/filter5",
+          "label": "WAY 5 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain5",
+          "label": "WAY 5 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g5",
+            "racks/m418/inv5"
+          ]
+        },
+        {
+          "name": "M418/delay5",
+          "label": "WAY 5 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d5"
+          ]
+        },
+        {
+          "name": "M418/filter6",
+          "label": "WAY 6 FILTERS",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M418/gain6",
+          "label": "WAY 6 GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/g6",
+            "racks/m418/inv6"
+          ]
+        },
+        {
+          "name": "M418/delay6",
+          "label": "WAY 6 DELAY",
+          "role": "delay",
+          "parameters": [
+            "racks/m418/d6"
+          ]
+        },
+        {
+          "name": "M418/post",
+          "label": "DRIVE OUT AND TRIM",
+          "role": "gain",
+          "parameters": [
+            "racks/m418/out_drive",
+            "racks/m418/out_db"
+          ]
+        },
+        {
+          "name": "M418/output",
+          "label": "WAY FLOWS",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M418/input",
+          "destination": "M418/rack",
+          "control": false
+        },
+        {
+          "source": "M418/rack",
+          "destination": "M418/pre",
+          "control": false
+        },
+        {
+          "source": "M418/pre",
+          "destination": "M418/in",
+          "control": false
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter1",
+          "control": true
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter2",
+          "control": true
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter3",
+          "control": true
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter4",
+          "control": true
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter5",
+          "control": true
+        },
+        {
+          "source": "M418/design",
+          "destination": "M418/filter6",
+          "control": true
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter1",
+          "control": false
+        },
+        {
+          "source": "M418/filter1",
+          "destination": "M418/gain1",
+          "control": false
+        },
+        {
+          "source": "M418/gain1",
+          "destination": "M418/delay1",
+          "control": false
+        },
+        {
+          "source": "M418/delay1",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter2",
+          "control": false
+        },
+        {
+          "source": "M418/filter2",
+          "destination": "M418/gain2",
+          "control": false
+        },
+        {
+          "source": "M418/gain2",
+          "destination": "M418/delay2",
+          "control": false
+        },
+        {
+          "source": "M418/delay2",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter3",
+          "control": false
+        },
+        {
+          "source": "M418/filter3",
+          "destination": "M418/gain3",
+          "control": false
+        },
+        {
+          "source": "M418/gain3",
+          "destination": "M418/delay3",
+          "control": false
+        },
+        {
+          "source": "M418/delay3",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter4",
+          "control": false
+        },
+        {
+          "source": "M418/filter4",
+          "destination": "M418/gain4",
+          "control": false
+        },
+        {
+          "source": "M418/gain4",
+          "destination": "M418/delay4",
+          "control": false
+        },
+        {
+          "source": "M418/delay4",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter5",
+          "control": false
+        },
+        {
+          "source": "M418/filter5",
+          "destination": "M418/gain5",
+          "control": false
+        },
+        {
+          "source": "M418/gain5",
+          "destination": "M418/delay5",
+          "control": false
+        },
+        {
+          "source": "M418/delay5",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/in",
+          "destination": "M418/filter6",
+          "control": false
+        },
+        {
+          "source": "M418/filter6",
+          "destination": "M418/gain6",
+          "control": false
+        },
+        {
+          "source": "M418/gain6",
+          "destination": "M418/delay6",
+          "control": false
+        },
+        {
+          "source": "M418/delay6",
+          "destination": "M418/post",
+          "control": false
+        },
+        {
+          "source": "M418/post",
+          "destination": "M418/output",
+          "control": false
         }
       ]
     }

@@ -1,5 +1,77 @@
 # M418-Crossover.WBSps.ca
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M418 Crossover
+
+```mermaid
+flowchart LR
+    M418__input(["RECEIVER"])
+    M418__rack{{"RACK ON"}}
+    M418__pre[/"PRE GAIN AND DRIVE"\]
+    M418__in{{"IN"}}
+    M418__design[["TREE DESIGN"]]
+    M418__filter1["WAY 1 FILTERS"]
+    M418__gain1[/"WAY 1 GAIN"\]
+    M418__delay1["WAY 1 DELAY"]
+    M418__filter2["WAY 2 FILTERS"]
+    M418__gain2[/"WAY 2 GAIN"\]
+    M418__delay2["WAY 2 DELAY"]
+    M418__filter3["WAY 3 FILTERS"]
+    M418__gain3[/"WAY 3 GAIN"\]
+    M418__delay3["WAY 3 DELAY"]
+    M418__filter4["WAY 4 FILTERS"]
+    M418__gain4[/"WAY 4 GAIN"\]
+    M418__delay4["WAY 4 DELAY"]
+    M418__filter5["WAY 5 FILTERS"]
+    M418__gain5[/"WAY 5 GAIN"\]
+    M418__delay5["WAY 5 DELAY"]
+    M418__filter6["WAY 6 FILTERS"]
+    M418__gain6[/"WAY 6 GAIN"\]
+    M418__delay6["WAY 6 DELAY"]
+    M418__post[/"DRIVE OUT AND TRIM"\]
+    M418__output(["WAY FLOWS"])
+    M418__input --> M418__rack
+    M418__rack --> M418__pre
+    M418__pre --> M418__in
+    M418__design -.-> M418__filter1
+    M418__design -.-> M418__filter2
+    M418__design -.-> M418__filter3
+    M418__design -.-> M418__filter4
+    M418__design -.-> M418__filter5
+    M418__design -.-> M418__filter6
+    M418__in --> M418__filter1
+    M418__filter1 --> M418__gain1
+    M418__gain1 --> M418__delay1
+    M418__delay1 --> M418__post
+    M418__in --> M418__filter2
+    M418__filter2 --> M418__gain2
+    M418__gain2 --> M418__delay2
+    M418__delay2 --> M418__post
+    M418__in --> M418__filter3
+    M418__filter3 --> M418__gain3
+    M418__gain3 --> M418__delay3
+    M418__delay3 --> M418__post
+    M418__in --> M418__filter4
+    M418__filter4 --> M418__gain4
+    M418__gain4 --> M418__delay4
+    M418__delay4 --> M418__post
+    M418__in --> M418__filter5
+    M418__filter5 --> M418__gain5
+    M418__gain5 --> M418__delay5
+    M418__delay5 --> M418__post
+    M418__in --> M418__filter6
+    M418__filter6 --> M418__gain6
+    M418__gain6 --> M418__delay6
+    M418__delay6 --> M418__post
+    M418__post --> M418__output
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
