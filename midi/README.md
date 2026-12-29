@@ -53,3 +53,5 @@ Blocks and connections: [BLOCKS.md](../BLOCKS.md).
 | `racks/m418/pre_gain_db` | number |
 | `racks/m418/slope` | number |
 | `racks/m418/ways` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.
