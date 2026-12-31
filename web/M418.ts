@@ -27,23 +27,23 @@ const column = (wayNumber: number) => 16 + (wayNumber - 1) * ((WIDTH - 30) / 5);
 const ways: PanelItem[] = [1, 2, 3, 4, 5, 6].flatMap((wayNumber): PanelItem[] => {
   const across = column(wayNumber);
   const items: PanelItem[] = [
-    { kind: 'text', at: [across, 110], s: `WAY ${wayNumber}`, size: 2.1 },
-    { kind: 'knob', key: `g${wayNumber}`, label: `WAY ${wayNumber} GAIN`, at: [across, 99], d: 10, cap: 'red', min: -40, max: 12, step: 0.5, unit: 'dB', ticks: 5,
+    { kind: 'text', at: [across, 110], text: `WAY ${wayNumber}`, size: 2.1 },
+    { kind: 'knob', key: `g${wayNumber}`, label: `WAY ${wayNumber} GAIN`, at: [across, 99], diameter: 10, cap: 'red', minimum: -40, maximum: 12, step: 0.5, unit: 'dB', ticks: 5,
       scale: [], small: true },
-    { kind: 'text', at: [across, 89.5], s: 'GAIN', size: 1.8 },
-    { kind: 'knob', key: `d${wayNumber}`, label: `WAY ${wayNumber} DELAY`, at: [across, 79], d: 10, min: 0, max: 1000, step: 0.01, unit: 'ms', ticks: 5,
+    { kind: 'text', at: [across, 89.5], text: 'GAIN', size: 1.8 },
+    { kind: 'knob', key: `d${wayNumber}`, label: `WAY ${wayNumber} DELAY`, at: [across, 79], diameter: 10, minimum: 0, maximum: 1000, step: 0.01, unit: 'ms', ticks: 5,
       scale: [], small: true },
-    { kind: 'text', at: [across, 69.5], s: 'DELAY', size: 1.8 },
-    { kind: 'html', key: `s${wayNumber}`, at: [across, 62.5], w: 24 },
-    { kind: 'push', key: `inv${wayNumber}`, label: `WAY ${wayNumber} INV (polarity)`, at: [across, 52], d: 7, colour: 'white' },
-    { kind: 'text', at: [across, 46], s: 'INV', size: 1.9 },
+    { kind: 'text', at: [across, 69.5], text: 'DELAY', size: 1.8 },
+    { kind: 'html', key: `s${wayNumber}`, at: [across, 62.5], width: 24 },
+    { kind: 'push', key: `inv${wayNumber}`, label: `WAY ${wayNumber} INV (polarity)`, at: [across, 52], diameter: 7, colour: 'white' },
+    { kind: 'text', at: [across, 46], text: 'INV', size: 1.9 },
   ];
   if (wayNumber < 6) {
     const between = (across + column(wayNumber + 1)) / 2;
     items.push(
-      { kind: 'knob', key: `f${wayNumber}`, label: `F${wayNumber} (way ${wayNumber} | way ${wayNumber + 1})`, at: [between, 128], d: 11, barrel: true, min: 20, max: 20000, log: true, unit: 'Hz', ticks: 4,
+      { kind: 'knob', key: `f${wayNumber}`, label: `F${wayNumber} (way ${wayNumber} | way ${wayNumber + 1})`, at: [between, 128], diameter: 11, barrel: true, minimum: 20, maximum: 20000, log: true, unit: 'Hz', ticks: 4,
         scale: [[20, '20'], [200, '200'], [2000, '2k'], [20000, '20k']], small: true },
-      { kind: 'text', at: [between, 116.5], s: `F${wayNumber}`, size: 2.1 },
+      { kind: 'text', at: [between, 116.5], text: `F${wayNumber}`, size: 2.1 },
     );
   }
   return items;
@@ -51,21 +51,21 @@ const ways: PanelItem[] = [1, 2, 3, 4, 5, 6].flatMap((wayNumber): PanelItem[] =>
 
 /** The M418 panel. Why: the faces are data (src/modules/insert-face.ts). */
 const PANEL: Panel = {
-  w: WIDTH, top: 196, bottom: 20,
+  width: WIDTH, top: 196, bottom: 20,
   items: [
-    { kind: 'html', key: 'curve', at: [WIDTH / 2, 179], w: WIDTH - 14 },
-    { kind: 'knob', key: 'ways', label: 'WAYS', at: [22, 153], d: 11, min: 2, max: 6, step: 1, ticks: 5, scale: [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], small: true },
-    { kind: 'text', at: [22, 140.5], s: 'WAYS', size: 2.1 },
-    { kind: 'knob', key: 'align', label: 'ALIGN', values: ['lr', 'bw'], at: [52, 153], d: 11, min: 0, max: 1, step: 1, ticks: 2, arc: [-45, 45],
+    { kind: 'html', key: 'curve', at: [WIDTH / 2, 179], width: WIDTH - 14 },
+    { kind: 'knob', key: 'ways', label: 'WAYS', at: [22, 153], diameter: 11, minimum: 2, maximum: 6, step: 1, ticks: 5, scale: [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], small: true },
+    { kind: 'text', at: [22, 140.5], text: 'WAYS', size: 2.1 },
+    { kind: 'knob', key: 'align', label: 'ALIGN', values: ['lr', 'bw'], at: [52, 153], diameter: 11, minimum: 0, maximum: 1, step: 1, ticks: 2, arc: [-45, 45],
       fmt: (position) => (Math.round(position) ? 'BUTTERWORTH' : 'LINKWITZ-RILEY'), scale: [[0, 'LR'], [1, 'BW']], small: true },
-    { kind: 'text', at: [52, 140.5], s: 'ALIGN', size: 2.1 },
-    { kind: 'knob', key: 'slope', label: 'SLOPE', at: [82, 153], d: 11, min: 12, max: 96, step: 12, unit: 'dB/oct', ticks: 8,
+    { kind: 'text', at: [52, 140.5], text: 'ALIGN', size: 2.1 },
+    { kind: 'knob', key: 'slope', label: 'SLOPE', at: [82, 153], diameter: 11, minimum: 12, maximum: 96, step: 12, unit: 'dB/oct', ticks: 8,
       scale: [[12, '12'], [48, '48'], [96, '96']], small: true },
-    { kind: 'text', at: [82, 140.5], s: 'dB/oct', size: 2.1 },
+    { kind: 'text', at: [82, 140.5], text: 'dB/oct', size: 2.1 },
     ...ways,
     { kind: 'led', label: 'IN', at: [WIDTH - 30, 157], colour: 'red', meter: 'lamp' },
     { kind: 'wire', from: [WIDTH - 30, 157], to: [WIDTH - 30, 148] },
-    { kind: 'push', key: 'insert', label: 'IN (out: every way silent)', at: [WIDTH - 30, 148], d: 9, colour: 'red' },
+    { kind: 'push', key: 'insert', label: 'IN (out: every way silent)', at: [WIDTH - 30, 148], diameter: 9, colour: 'red' },
     // its short name letter over letter beside the key (user, 2026-12-13: every on key named as the M466's `EQ` / `INS`)
     keyName('XOV', [WIDTH - 30, 148]),
   ],
