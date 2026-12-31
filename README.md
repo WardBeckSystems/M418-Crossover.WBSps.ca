@@ -83,6 +83,81 @@ channels) split into 2 … 6 ways for the loudspeakers of a PA (public address) 
 [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap). From the DSP (digital signal processing) Modules Audit of
 2026-12-13 (2026\|59), issue [XTM.WBSps.ca#127](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/127) (was XOV).
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M418 Crossover
+
+#### What it is for
+
+The M418 splits a sound into 2 to 6 ways for the drivers of a loudspeaker: low tones to the woofer, high tones to the tweeter. Each way has its own gain, delay and polarity.
+
+#### How it works
+
+The Audio Tap runs the M418 as an insert on one flow of 1 to 64 channels. Each way goes into its own new flow, named after the source with .Way1, .Way2 and so on at the end. WAYS sets how many ways there are, and F1 to F5 are the frequencies between them.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **RECEIVER** | In the drawer under the bottom screw. Selects the flow that the module takes. The drawer also shows the IN bars and the OUT bars, one bar for each channel. |
+| 2 | **Curve screen** | Shows the level of each way over the frequency. |
+| 3 | **WAYS** | Sets the number of ways, from 2 to 6. It starts at 2. The controls of the other ways then have no effect. |
+| 4 | **ALIGN** | Selects the shape of the edges: LR (Linkwitz-Riley) or BW (Butterworth). It starts at LR. |
+| 5 | **dB/oct** | Sets how steep the edges are, from 12 to 96 dB for each octave in steps of 12. It starts at 24. |
+| 6 | **F1 to F5** | Set the frequencies between the ways, from 20 Hz to 20 kHz. They start at 1.2, 4, 8, 12 and 16 kHz. Each must be higher than the one before. |
+| 7 | **GAIN** | Sets the level of the way, from −40 to +12 dB. It starts at 0 dB. Each way has one. |
+| 8 | **DELAY** | Makes the way late, from 0 to 1000 ms. It starts at 0 ms. Each way has one. |
+| 9 | **Samples screen** | Shows the delay of the way in samples. It is dark for a way that is not in use. |
+| 10 | **INV** | The white key flips the polarity of the way. Each way has one. It starts out. |
+| 11 | **IN lamp** | The red lamp lights while the module is in. |
+| 12 | **XOV** | The red key puts the module in or out. It starts in. When it is out, every way is silent, so no driver gets the wrong tones. |
+
+#### How to split a sound for a woofer and a tweeter
+
+1. Push the bottom screw, pick the source at RECEIVER, then push the screw again.
+2. Turn WAYS to 2.
+3. Turn F1 to the frequency that the maker of the tweeter gives.
+4. Turn dB/oct to 24 or higher.
+5. Push XOV until the IN lamp lights.
+6. Send .Way1 to the woofer and .Way2 to the tweeter.
+
+**Result:** The woofer gets the low tones, and the tweeter gets the high tones.
+
+#### How to line up the drivers in time
+
+1. Measure how much farther one driver is from the listener.
+2. Turn DELAY of the nearer driver up by 2.9 ms for each metre.
+3. Play a tone at the frequency F1.
+4. Push INV of one way and compare.
+5. Keep the position of INV that is louder.
+
+**Result:** The two drivers work together at F1.
+
+#### How to listen to one way alone
+
+1. At an M470W, pick the .Way1 flow at HEADPHONE and push LISTEN.
+2. Then pick the .Way2 flow.
+3. Turn GAIN of a way when it is too loud against the other.
+
+**Result:** You hear the tones that each driver gets.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| No way has sound. | XOV is out, and the module then silences every way. | Push XOV until the IN lamp lights. |
+| F2 does not go lower. | F2 must stay above F1. | Turn F1 down first. |
+| There is a hole in the sound at the crossover frequency. | One driver works against the other. | Push INV of one way, then set the DELAY. |
+| The face is dark and nothing moves. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+#### Good to know
+
+- Connect a tweeter only after you listened to its way. A wrong way can damage it.
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

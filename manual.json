@@ -1,0 +1,157 @@
+{
+  "modules": [
+    {
+      "model": "M418",
+      "name": "Crossover",
+      "purpose": "The M418 splits a sound into 2 to 6 ways for the drivers of a loudspeaker: low tones to the woofer, high tones to the tweeter. Each way has its own gain, delay and polarity.",
+      "works": "The Audio Tap runs the M418 as an insert on one flow of 1 to 64 channels. Each way goes into its own new flow, named after the source with .Way1, .Way2 and so on at the end. WAYS sets how many ways there are, and F1 to F5 are the frequencies between them.",
+      "controls": [
+        {
+          "name": "RECEIVER",
+          "does": "Selects the flow that the module takes. The drawer also shows the IN bars and the OUT bars, one bar for each channel.",
+          "where": "In the drawer under the bottom screw"
+        },
+        {
+          "name": "Curve screen",
+          "does": "Shows the level of each way over the frequency.",
+          "match": [
+            ".xov-curve"
+          ]
+        },
+        {
+          "name": "WAYS",
+          "does": "Sets the number of ways, from 2 to 6. It starts at 2. The controls of the other ways then have no effect.",
+          "match": [
+            "ways"
+          ]
+        },
+        {
+          "name": "ALIGN",
+          "does": "Selects the shape of the edges: LR (Linkwitz-Riley) or BW (Butterworth). It starts at LR.",
+          "match": [
+            "align"
+          ]
+        },
+        {
+          "name": "dB/oct",
+          "does": "Sets how steep the edges are, from 12 to 96 dB for each octave in steps of 12. It starts at 24.",
+          "match": [
+            "slope"
+          ]
+        },
+        {
+          "name": "F1 to F5",
+          "does": "Set the frequencies between the ways, from 20 Hz to 20 kHz. They start at 1.2, 4, 8, 12 and 16 kHz. Each must be higher than the one before.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key^=\"f\"]",
+            "f1"
+          ]
+        },
+        {
+          "name": "GAIN",
+          "does": "Sets the level of the way, from −40 to +12 dB. It starts at 0 dB. Each way has one.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key^=\"g\"]",
+            "g1"
+          ]
+        },
+        {
+          "name": "DELAY",
+          "does": "Makes the way late, from 0 to 1000 ms. It starts at 0 ms. Each way has one.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key^=\"d\"]",
+            "d1"
+          ]
+        },
+        {
+          "name": "Samples screen",
+          "does": "Shows the delay of the way in samples. It is dark for a way that is not in use.",
+          "match": [
+            ".xov-smp"
+          ]
+        },
+        {
+          "name": "INV",
+          "does": "The white key flips the polarity of the way. Each way has one. It starts out.",
+          "match": [
+            "[data-ir-kind=\"key\"][data-ir-key^=\"inv\"]",
+            "inv1"
+          ]
+        },
+        {
+          "name": "IN lamp",
+          "does": "The red lamp lights while the module is in.",
+          "match": [
+            "[data-ir-lamp=\"lamp\"]"
+          ]
+        },
+        {
+          "name": "XOV",
+          "does": "The red key puts the module in or out. It starts in. When it is out, every way is silent, so no driver gets the wrong tones.",
+          "match": [
+            "insert"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "split a sound for a woofer and a tweeter",
+          "steps": [
+            "Push the bottom screw, pick the source at RECEIVER, then push the screw again.",
+            "Turn WAYS to 2.",
+            "Turn F1 to the frequency that the maker of the tweeter gives.",
+            "Turn dB/oct to 24 or higher.",
+            "Push XOV until the IN lamp lights.",
+            "Send .Way1 to the woofer and .Way2 to the tweeter."
+          ],
+          "result": "The woofer gets the low tones, and the tweeter gets the high tones."
+        },
+        {
+          "title": "line up the drivers in time",
+          "steps": [
+            "Measure how much farther one driver is from the listener.",
+            "Turn DELAY of the nearer driver up by 2.9 ms for each metre.",
+            "Play a tone at the frequency F1.",
+            "Push INV of one way and compare.",
+            "Keep the position of INV that is louder."
+          ],
+          "result": "The two drivers work together at F1."
+        },
+        {
+          "title": "listen to one way alone",
+          "steps": [
+            "At an M470W, pick the .Way1 flow at HEADPHONE and push LISTEN.",
+            "Then pick the .Way2 flow.",
+            "Turn GAIN of a way when it is too loud against the other."
+          ],
+          "result": "You hear the tones that each driver gets."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "No way has sound.",
+          "cause": "XOV is out, and the module then silences every way.",
+          "remedy": "Push XOV until the IN lamp lights."
+        },
+        {
+          "sign": "F2 does not go lower.",
+          "cause": "F2 must stay above F1.",
+          "remedy": "Turn F1 down first."
+        },
+        {
+          "sign": "There is a hole in the sound at the crossover frequency.",
+          "cause": "One driver works against the other.",
+          "remedy": "Push INV of one way, then set the DELAY."
+        },
+        {
+          "sign": "The face is dark and nothing moves.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ],
+      "notes": [
+        "Connect a tweeter only after you listened to its way. A wrong way can damage it."
+      ]
+    }
+  ]
+}
