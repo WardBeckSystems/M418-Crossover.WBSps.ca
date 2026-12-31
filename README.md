@@ -183,13 +183,7 @@ Hold the model number M418 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#crossover](https://xtm.wbsps.ca/#crossover). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-1. PUSH the bottom screw.
-2. PICK the source at RECEIVER.
-3. PUSH the screw again to close it.
-4. TURN WAYS to 2 for woofer and tweeter.
-5. TURN F1 to the first crossover point.
-6. PUSH XOV until its lamp lights.
-7. LISTEN to .Way1, then .Way2, at an M470W.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 Put it on the feed of a group of loudspeakers at its RECEIVER. Each way is a flow of its own: send WAY 1 to the low boxes,
