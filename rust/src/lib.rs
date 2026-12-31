@@ -17,7 +17,7 @@
 //!
 //! An LR of order 2m sums as LP + (−1)^m HP (LR2 and LR6 have the high way inverted inside), and the all-pass is the
 //! Butterworth all-pass of order m. A Butterworth's all-pass is that of its complex poles (exact for odd orders).
-//! The sections are the variable filter's (Ward-Beck-Plugin-Core filter-design proto.rs), bilinear: every section of one point
+//! The sections are the variable filter's (Ward-Beck-Plugin-Core filter-design prototype.rs), bilinear: every section of one point
 //! shares one warping, so the sum is exact in the digital domain too (the magnitude-matched sections are not
 //! complementary).
 //!
@@ -29,8 +29,8 @@
 //! Build with it: `examples/use_it.rs`.
 
 use serde_json::{json, Map, Value};
-use wbs_filter_design::biquad::{self, Cascade, Coef, MAXIMUM_CHANNELS};
-use wbs_filter_design::proto::{self, Family, Kind};
+use wbs_filter_design::biquad::{self, Cascade, Coefficients, MAXIMUM_CHANNELS};
+use wbs_filter_design::prototype::{self, Family, Kind};
 
 /// The most ways.
 pub const MAXIMUM_WAYS: usize = 6;
@@ -151,14 +151,14 @@ impl M418 {
     }
 
     /// Gives the sections of way `way_index` (0-based) at `rate`. Why: the design, the tests and the face's curve.
-    pub fn way_sections(&self, way_index: usize, rate: f64) -> Vec<Coef> {
+    pub fn way_sections(&self, way_index: usize, rate: f64) -> Vec<Coefficients> {
         let (order, family) = (self.order(), self.family);
         let mut out = Vec::new();
         for point in 0..way_index {
-            out.extend(proto::design(family, order, Kind::HighPass, self.crossover_hertz[point], rate));
+            out.extend(prototype::design(family, order, Kind::HighPass, self.crossover_hertz[point], rate));
         }
         if way_index + 1 < self.ways {
-            out.extend(proto::design(family, order, Kind::LowPass, self.crossover_hertz[way_index], rate));
+            out.extend(prototype::design(family, order, Kind::LowPass, self.crossover_hertz[way_index], rate));
         }
         for point in way_index + 1..self.ways - 1 {
             out.extend(self.allpass(point, rate));
@@ -167,16 +167,16 @@ impl M418 {
     }
 
     /// Gives the all-pass of point `point`: what its low and high pass sum to. Why: a way below a point keeps in phase.
-    fn allpass(&self, point: usize, rate: f64) -> Vec<Coef> {
+    fn allpass(&self, point: usize, rate: f64) -> Vec<Coefficients> {
         let order = self.order();
         let (prototype_family, prototype_order) = if self.family == Family::LinkwitzRiley { (Family::Butterworth, order / 2) } else { (Family::Butterworth, order) };
         // the complex pairs only: a real pole's all-pass is not in LP + HP (n odd: exact; LR: m odd has a real pole
         // whose first-order all-pass is in the sum, kept)
-        let prewarped = proto::k_of(self.crossover_hertz[point], rate);
-        proto::sections_of(&proto::poles(prototype_family, prototype_order))
+        let prewarped = prototype::bilinear_constant_of(self.crossover_hertz[point], rate);
+        prototype::sections_of(&prototype::poles(prototype_family, prototype_order))
             .into_iter()
             .filter(|(_, quality_factor)| *quality_factor != 0.0 || self.family == Family::LinkwitzRiley)
-            .map(|(angular_frequency, quality_factor)| proto::section(angular_frequency, quality_factor, Kind::AllPass, prewarped))
+            .map(|(angular_frequency, quality_factor)| prototype::section(angular_frequency, quality_factor, Kind::AllPass, prewarped))
             .collect()
     }
 
